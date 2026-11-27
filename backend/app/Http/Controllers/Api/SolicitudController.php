@@ -357,6 +357,25 @@ class SolicitudController extends Controller
         return response()->json($solicitud);
     }
 
+    public function descargarArchivo(Request $request, int $id, int $archivo)
+    {
+        $user = $request->user();
+        abort_unless($user->tieneRol('DIRECTOR') || $user->tieneRol('PERSONAL_ACADEMICO'), 403);
+
+        $adjunto = Solicitud::findOrFail($id)->archivos()->findOrFail($archivo);
+        $disco = Storage::disk('local');
+        abort_unless($adjunto->ruta_archivo && $disco->exists($adjunto->ruta_archivo), 404);
+
+        $tipo = $disco->mimeType($adjunto->ruta_archivo);
+        $previsualizable = in_array($tipo, ['application/pdf', 'image/jpeg', 'image/png', 'image/gif', 'image/webp'], true);
+
+        return $disco->download($adjunto->ruta_archivo, $adjunto->nombre_archivo, [
+            'Content-Type' => $previsualizable ? $tipo : 'application/octet-stream',
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
     /**
      * Obtener el Avance e Histórico Académico del Estudiante
      */

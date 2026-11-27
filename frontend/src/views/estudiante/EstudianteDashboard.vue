@@ -358,6 +358,7 @@
 </template>
 
 <script setup>
+import { formatearFechaBolivia, zonaBolivia } from '../../services/fechas';
 import { ref, onMounted, onUnmounted, computed, watch, nextTick } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { 
@@ -400,7 +401,7 @@ const pausaActualizacion = ref(false);
 const errorSolicitudes = ref('');
 const ultimaActualizacion = ref('');
 const consultasSolicitudes = new AbortController();
-const horaActualizacion = new Intl.DateTimeFormat('es-BO', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+const horaActualizacion = new Intl.DateTimeFormat('es-BO', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: zonaBolivia });
 let consultaSolicitudes;
 let temporizadorPausa;
 let intervaloSolicitudes;
@@ -587,7 +588,7 @@ const formatearGestion = (gestion) => {
   return gestion;
 };
 
-const formatearFecha = (f) => f ? new Date(f).toLocaleString('es-BO') : 'N/A';
+const formatearFecha = (f) => formatearFechaBolivia(f, 'N/A');
 
 const periodoActivo = computed(() => {
   return periodos.value.find(p => p.estado === 'ACTIVO') || periodos.value[0] || null;

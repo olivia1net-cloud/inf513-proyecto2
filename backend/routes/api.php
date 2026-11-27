@@ -44,6 +44,8 @@ Route::middleware([RegistrarBitacoraCpd::class, 'auth:sanctum'])->group(function
     Route::post('/solicitudes', [SolicitudController::class, 'registrar']);
     Route::post('/solicitudes/{id}/grupos', [SolicitudController::class, 'agregarGrupo']);
     Route::post('/solicitudes/{id}/archivos', [SolicitudController::class, 'adjuntarArchivo']);
+    Route::get('/solicitudes/{id}/archivos/{archivo}', [SolicitudController::class, 'descargarArchivo'])
+        ->whereNumber(['id', 'archivo']);
     Route::get('/solicitudes/mis-casos', [SolicitudController::class, 'misCasos']);
     Route::get('/solicitudes/mi-historico', [SolicitudController::class, 'miHistorico']);
     Route::get('/solicitudes/{id}/carta-pdf', [SolicitudController::class, 'descargarCarta']);

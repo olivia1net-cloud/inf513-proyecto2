@@ -511,6 +511,7 @@
 </template>
 
 <script setup>
+import { formatearFechaBolivia } from '../../services/fechas';
 import { ref, onMounted, computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { 
@@ -574,7 +575,7 @@ const formReserva = ref({ id_grupo: '', cantidad: 1, motivo: '' });
 const formAmpliar = ref({ id_grupo: '', cupos_extra: 5, motivo: '' });
 const formOficio = ref({ id_periodo: '', destinatario: 'Director CPD - UAGRM', referencia: 'Remisión de Casos Especiales Aprobados', solicitudes_ids: [] });
 
-const formatearFecha = (f) => f ? new Date(f).toLocaleString('es-BO') : 'N/A';
+const formatearFecha = (f) => formatearFechaBolivia(f, 'N/A');
 
 const casosRemitibles = ref([]);
 const cargandoRemitibles = ref(false);

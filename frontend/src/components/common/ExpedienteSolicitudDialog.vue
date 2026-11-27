@@ -1,5 +1,5 @@
 <template>
-  <dialog ref="dialogo" class="modal-box expediente-dialogo" :class="{ 'expediente-estudiante': estudiante }"
+  <dialog ref="dialogo" class="modal-box expediente-dialogo"
     aria-labelledby="expediente-titulo" @close="cancelarConsulta">
     <header>
       <h3 id="expediente-titulo">Expediente del caso {{ solicitudActiva?.codigo || codigo }}</h3>
@@ -13,21 +13,17 @@
       <button type="button" class="btn-secondary" @click="cargar">Reintentar</button>
     </div>
     <div v-else-if="solicitudActiva" class="expediente-contenido">
-      <dl v-if="estudiante" class="resumen-expediente">
+      <dl class="resumen-expediente">
+        <div v-if="!estudiante && solicitudActiva.estudiante?.usuario">
+          <dt>Estudiante</dt>
+          <dd>{{ solicitudActiva.estudiante.usuario.nombre }} {{ solicitudActiva.estudiante.usuario.apellidos }}</dd>
+        </div>
         <div><dt>Estado actual</dt><dd><span :class="['status-badge', solicitudActiva.estado]">{{ etiquetaEstado(solicitudActiva.estado) }}</span></dd></div>
         <div><dt>Tipo de caso</dt><dd>{{ humanizar(solicitudActiva.tipo_caso) }}</dd></div>
-        <div><dt>Enviada el</dt><dd>{{ fechaEstudiante(solicitudActiva.fecha_solicitud) }}</dd></div>
+        <div><dt>Enviada el</dt><dd>{{ fechaExpediente(solicitudActiva.fecha_solicitud) }}</dd></div>
       </dl>
-      <div v-else class="expediente-meta">
-        <div v-if="solicitudActiva.estudiante?.usuario">
-          <strong>Estudiante:</strong> {{ solicitudActiva.estudiante.usuario.nombre }} {{ solicitudActiva.estudiante.usuario.apellidos }}
-        </div>
-        <div><strong>Tipo de Caso:</strong> {{ solicitudActiva.tipo_caso }}</div>
-        <div><strong>Estado:</strong> <span :class="['status-badge', solicitudActiva.estado]">{{ solicitudActiva.estado }}</span></div>
-        <div><strong>Fecha Envío:</strong> {{ formatearFecha(solicitudActiva.fecha_solicitud) }}</div>
-      </div>
 
-      <section v-if="estudiante" class="actividad-expediente" aria-labelledby="actividad-expediente-titulo">
+      <section class="actividad-expediente" aria-labelledby="actividad-expediente-titulo">
         <h4 id="actividad-expediente-titulo">Actividad del caso</h4>
         <ol v-if="eventosOrdenados.length" class="ruta-actividad" role="list">
           <li v-for="(evento, indice) in eventosOrdenados" :key="evento.id" class="paso-actividad">
@@ -35,7 +31,7 @@
             <article>
               <header>
                 <h5>{{ acciones[evento.accion] ?? humanizar(evento.accion) }}</h5>
-                <time v-if="evento.fecha" :datetime="evento.fecha.toISOString()">{{ formatoEstudiante.format(evento.fecha) }}</time>
+                <time v-if="evento.fecha" :datetime="evento.fecha.toISOString()">{{ fechaExpediente(evento.fecha_evento) }}</time>
                 <small v-else>Sin fecha</small>
               </header>
               <div v-if="evento.estado_nuevo" class="estados-actividad">
@@ -53,17 +49,17 @@
       </section>
 
       <div class="box-note mt-3">
-        <strong>{{ estudiante ? 'Motivo de la solicitud' : 'Motivo del Estudiante:' }}</strong>
+        <strong>Motivo de la solicitud</strong>
         <p>{{ solicitudActiva.motivo }}</p>
       </div>
 
       <div v-if="solicitudActiva.evaluacion" class="box-note-eval mt-3">
-        <strong>Resolución de Dirección:</strong> {{ estudiante ? humanizar(solicitudActiva.evaluacion.decision) : solicitudActiva.evaluacion.decision }}<br>
+        <strong>Resolución de Dirección:</strong> {{ humanizar(solicitudActiva.evaluacion.decision) }}<br>
         <span v-if="solicitudActiva.evaluacion.justificacion"><strong>Justificación:</strong> {{ solicitudActiva.evaluacion.justificacion }}</span>
         <span v-if="solicitudActiva.motivo_rechazo" class="text-danger"><br><strong>Motivo de Rechazo:</strong> {{ solicitudActiva.motivo_rechazo }}</span>
       </div>
 
-      <h4 class="mt-4">{{ estudiante ? 'Materias y horarios' : 'Materias, Grupos y Horarios Asignados' }}</h4>
+      <h4 class="mt-4">Materias y horarios</h4>
       <ul class="clean-list">
         <li v-for="sg in solicitudActiva.grupos" :key="sg.id" style="margin-bottom: 0.5rem;">
           <BookOpen :size="15" class="inline-icon text-primary" />
@@ -81,30 +77,34 @@
         </li>
       </ul>
 
-      <h4 class="mt-4">{{ estudiante ? 'Archivos adjuntos' : 'Archivos y Comprobantes' }}</h4>
+      <h4 class="mt-4">Archivos adjuntos</h4>
       <ul class="clean-list">
         <li v-for="arc in solicitudActiva.archivos" :key="arc.id">
           <FolderArchive :size="15" class="inline-icon text-info" />
-          <strong>{{ estudiante ? humanizar(arc.tipo_archivo) : arc.tipo_archivo }}:</strong> {{ arc.nombre_archivo }}
-          ({{ estudiante ? fechaEstudiante(arc.fecha_subida) : formatearFecha(arc.fecha_subida) }})
+          <strong>{{ humanizar(arc.tipo_archivo) }}:</strong> {{ arc.nombre_archivo }}
+          ({{ fechaExpediente(arc.fecha_subida) }})
+          <button v-if="!estudiante" type="button" class="btn-action archivo-accion"
+            :aria-label="'Ver adjunto: ' + arc.nombre_archivo" @click="verAdjunto(arc)">
+            Ver adjunto
+          </button>
+          <div v-if="adjunto?.id === arc.id" class="vista-adjunto">
+            <p v-if="adjunto.cargando" role="status">Cargando archivo…</p>
+            <p v-else-if="adjunto.error" role="alert">{{ adjunto.error }}</p>
+            <template v-else>
+              <img v-if="adjunto.tipo.startsWith('image/')" :src="adjunto.url" :alt="arc.nombre_archivo" />
+              <object v-else-if="adjunto.tipo === 'application/pdf'" :data="adjunto.url" type="application/pdf"
+                :aria-label="arc.nombre_archivo">
+                <p>Descarga el PDF para abrirlo.</p>
+              </object>
+              <p v-else>Descarga el archivo para abrirlo.</p>
+              <a :href="adjunto.url" :download="arc.nombre_archivo" class="btn-secondary">Descargar archivo</a>
+            </template>
+          </div>
         </li>
         <li v-if="!solicitudActiva.archivos || solicitudActiva.archivos.length === 0" class="text-muted">
           Sin archivos adjuntos.
         </li>
       </ul>
-
-      <template v-if="!estudiante">
-      <h4 class="mt-4">Línea de Tiempo y Auditoría Transaccional (CU7)</h4>
-      <div class="timeline">
-        <div v-for="h in solicitudActiva.historial" :key="h.id" class="timeline-item">
-          <div class="timeline-content">
-            <strong>{{ h.accion }}</strong>: <span class="status-badge">{{ h.estado_anterior || 'INICIO' }}</span> <ArrowRight :size="12" class="inline-icon" /> <span class="status-badge">{{ h.estado_nuevo }}</span>
-            <p class="timeline-obs">{{ h.observacion }}</p>
-            <small class="text-muted">{{ formatearFecha(h.fecha_evento) }}</small>
-          </div>
-        </div>
-      </div>
-      </template>
     </div>
     <footer>
       <form method="dialog">
@@ -118,6 +118,7 @@
 import { computed, onUnmounted, ref } from 'vue';
 import { ArrowRight, BookOpen, Clock, FolderArchive, X } from '@lucide/vue';
 import api from '../../services/api';
+import { formatearFechaBolivia, leerFechaApi } from '../../services/fechas';
 
 defineProps({ estudiante: Boolean });
 
@@ -126,14 +127,12 @@ const solicitudActiva = ref(null);
 const codigo = ref('');
 const cargando = ref(false);
 const error = ref('');
+const adjunto = ref(null);
 let idSolicitud;
 let consulta;
+let consultaAdjunto;
 
-const formatearFecha = (fecha) => fecha ? new Date(fecha).toLocaleString('es-BO') : 'Sin fecha';
-
-const formatoEstudiante = new Intl.DateTimeFormat('es-BO', {
-  dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/La_Paz',
-});
+const fechaExpediente = (valor) => formatearFechaBolivia(valor, 'Sin fecha');
 const acciones = {
   REGISTRO_SOLICITUD: 'Solicitud enviada',
   EVALUACION_DIRECCION: 'Evaluación de Dirección',
@@ -162,22 +161,35 @@ const humanizar = (valor) => valor?.replaceAll('_', ' ').toLocaleLowerCase('es')
   .replace(/^./u, letra => letra.toLocaleUpperCase('es')) || 'Sin información';
 const etiquetaEstado = (estado) => estados[estado] ?? humanizar(estado);
 
-function leerFecha(valor) {
-  if (!valor) return null;
-  const iso = valor.replace(' ', 'T');
-  // Laravel guarda los timestamps del expediente en UTC.
-  const fecha = new Date(/T/.test(iso) && !/(Z|[+-]\d{2}:?\d{2})$/i.test(iso) ? iso + 'Z' : iso);
-  return Number.isNaN(fecha.getTime()) ? null : fecha;
-}
-
-function fechaEstudiante(valor) {
-  const fecha = leerFecha(valor);
-  return fecha ? formatoEstudiante.format(fecha) : 'Sin fecha';
-}
-
 const eventosOrdenados = computed(() => (solicitudActiva.value?.historial ?? [])
-  .map(evento => ({ ...evento, fecha: leerFecha(evento.fecha_evento) }))
+  .map(evento => ({ ...evento, fecha: leerFechaApi(evento.fecha_evento) }))
   .sort((a, b) => (a.fecha?.getTime() ?? Infinity) - (b.fecha?.getTime() ?? Infinity) || a.id - b.id));
+
+function limpiarAdjunto() {
+  consultaAdjunto?.abort();
+  if (adjunto.value?.url) URL.revokeObjectURL(adjunto.value.url);
+  adjunto.value = null;
+}
+
+async function verAdjunto(archivo) {
+  limpiarAdjunto();
+  consultaAdjunto = new AbortController();
+  const { signal } = consultaAdjunto;
+  adjunto.value = { id: archivo.id, cargando: true };
+  try {
+    const { data } = await api.get(`/solicitudes/${idSolicitud}/archivos/${archivo.id}`, {
+      signal, responseType: 'blob', timeout: 30000,
+    });
+    if (!signal.aborted) {
+      adjunto.value = { id: archivo.id, tipo: data.type, url: URL.createObjectURL(data) };
+    }
+  } catch (errorArchivo) {
+    if (!signal.aborted) {
+      const mensaje = errorArchivo.response?.status === 404 ? 'El archivo ya no está disponible.' : 'No se pudo cargar el archivo.';
+      adjunto.value = { id: archivo.id, error: mensaje };
+    }
+  }
+}
 
 async function cargar() {
   consulta?.abort();
@@ -196,6 +208,7 @@ async function cargar() {
 }
 
 function abrir(solicitud) {
+  limpiarAdjunto();
   idSolicitud = solicitud.id;
   codigo.value = solicitud.codigo || '';
   solicitudActiva.value = null;
@@ -204,10 +217,16 @@ function abrir(solicitud) {
 }
 
 function cancelarConsulta() {
-  if (!dialogo.value?.open) consulta?.abort();
+  if (!dialogo.value?.open) {
+    consulta?.abort();
+    limpiarAdjunto();
+  }
 }
 
-onUnmounted(() => consulta?.abort());
+onUnmounted(() => {
+  consulta?.abort();
+  limpiarAdjunto();
+});
 defineExpose({ abrir });
 </script>
 
@@ -219,6 +238,7 @@ dialog.modal-box.expediente-dialogo {
   margin: auto;
   padding: 0;
   overflow: hidden;
+  border-radius: var(--radius-xxl);
 }
 
 .expediente-dialogo[open] {
@@ -247,6 +267,7 @@ dialog.expediente-dialogo:not([open]) {
 .expediente-dialogo h3 {
   margin: 0;
   overflow-wrap: anywhere;
+  font-size: clamp(1rem, 3vw, 1.25rem);
 }
 
 .expediente-dialogo > footer {
@@ -261,19 +282,14 @@ dialog.expediente-dialogo:not([open]) {
   overflow: auto;
   overscroll-behavior: contain;
   overflow-wrap: anywhere;
-  padding: 1rem;
-}
-
-.expediente-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: .5rem 1rem;
+  padding: clamp(.75rem, 3vw, 1.25rem);
 }
 
 .box-note,
 .box-note-eval {
   background: var(--surface-alt);
-  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
   padding: .75rem;
   margin-top: .75rem;
 }
@@ -288,31 +304,39 @@ dialog.expediente-dialogo:not([open]) {
   margin: 0;
 }
 
-.clean-list li,
-.timeline-item {
+.clean-list li {
   padding-block: .5rem;
   border-bottom: 1px solid var(--border);
 }
 
-.box-note p,
-.timeline-obs {
+.archivo-accion {
+  margin-inline-start: .5rem;
+}
+
+.vista-adjunto {
+  display: grid;
+  justify-items: start;
+  gap: .5rem;
+  margin-top: .5rem;
+}
+
+.vista-adjunto img {
+  max-width: 100%;
+  max-height: 60vh;
+  object-fit: contain;
+}
+
+.vista-adjunto object {
+  width: 100%;
+  height: min(60vh, 36rem);
+}
+
+.box-note p {
   margin: .25rem 0;
 }
 
 .text-muted {
   color: var(--text-muted);
-}
-
-dialog.expediente-estudiante {
-  border-radius: var(--radius-xxl);
-}
-
-.expediente-estudiante > header h3 {
-  font-size: clamp(1rem, 3vw, 1.25rem);
-}
-
-.expediente-estudiante .expediente-contenido {
-  padding: clamp(.75rem, 3vw, 1.25rem);
 }
 
 .resumen-expediente {
@@ -418,8 +442,4 @@ dialog.expediente-estudiante {
   margin: .375rem 0 0;
 }
 
-.expediente-estudiante :is(.box-note, .box-note-eval) {
-  border: 1px solid var(--border);
-  border-radius: var(--radius-xl);
-}
 </style>

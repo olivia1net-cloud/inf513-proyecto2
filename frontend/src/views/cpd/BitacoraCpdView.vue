@@ -73,6 +73,7 @@
 </template>
 
 <script setup>
+import { leerFechaApi, zonaBolivia } from '../../services/fechas';
 import { onMounted, ref } from 'vue';
 import api from '../../services/api';
 
@@ -91,9 +92,12 @@ const datos = ref(null);
 const cargando = ref(false);
 const error = ref('');
 const formatoFecha = new Intl.DateTimeFormat('es-BO', {
-  dateStyle: 'short', timeStyle: 'medium', timeZone: 'America/La_Paz',
+  dateStyle: 'short', timeStyle: 'medium', timeZone: zonaBolivia,
 });
-const fechaLocal = (fecha) => formatoFecha.format(new Date(fecha));
+const fechaLocal = (valor) => {
+  const fecha = leerFechaApi(valor);
+  return fecha ? formatoFecha.format(fecha) : '?';
+};
 
 async function cargar(page = 1, hastaId) {
   cargando.value = true;

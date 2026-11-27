@@ -37,6 +37,7 @@
 </template>
 
 <script setup>
+import { formatearFechaBolivia } from '../../services/fechas';
 import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { Bell } from '@lucide/vue';
@@ -60,14 +61,10 @@ const errorPush = ref('');
 const controlador = new AbortController();
 const lecturasPendientes = new Set();
 const preferenciaPush = 'avisos-push:' + props.usuario.id_usuario;
-const formatoFecha = new Intl.DateTimeFormat('es-BO', { dateStyle: 'medium', timeStyle: 'short' });
 let cargando = false;
 let intervalo;
 
-function fechaFormateada(valor) {
-  const fecha = new Date(valor?.replace(' ', 'T'));
-  return Number.isNaN(fecha.getTime()) ? '' : formatoFecha.format(fecha);
-}
+const fechaFormateada = (valor) => formatearFechaBolivia(valor, '');
 
 async function actualizar() {
   if (cargando || controlador.signal.aborted) return;

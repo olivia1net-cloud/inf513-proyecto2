@@ -89,6 +89,7 @@
 </template>
 
 <script setup>
+import { formatearFechaBolivia } from '../../services/fechas';
 import { computed, ref, onMounted } from 'vue';
 import { ArrowRight, ChartBar, History, RefreshCw } from '@lucide/vue';
 import api from '../../services/api';
@@ -116,7 +117,7 @@ const resultados = computed(() => {
 
 const escala = computed(() => Math.max(1, ...resultados.value.map(resultado => resultado.cantidad)));
 
-const formatearFecha = (f) => f ? new Date(f).toLocaleString('es-BO') : 'N/A';
+const formatearFecha = (f) => formatearFechaBolivia(f, 'N/A');
 
 const cargarCasos = async () => {
   cargando.value = true;

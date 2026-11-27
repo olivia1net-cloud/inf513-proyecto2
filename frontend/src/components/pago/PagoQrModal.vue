@@ -104,6 +104,7 @@
 </template>
 
 <script setup>
+import { formatearFechaBolivia } from '../../services/fechas';
 import { computed, ref, watch, onUnmounted } from 'vue';
 import { 
   QrCode, 
@@ -145,14 +146,7 @@ const getQrImageSrc = (base64Str) => {
   return `data:${mime};base64,${base64Str}`;
 };
 
-const formatearFecha = (f) => {
-  if (!f) return '';
-  const d = new Date(f);
-  return d.toLocaleString('es-BO', { 
-    dateStyle: 'medium', 
-    timeStyle: 'short' 
-  });
-};
+const formatearFecha = (f) => formatearFechaBolivia(f, '');
 
 const generarCobro = async (cerrarStripe = false) => {
   if (!props.solicitud || !consultas) return;

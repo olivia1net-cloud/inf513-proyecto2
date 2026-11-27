@@ -103,7 +103,7 @@
             <tbody>
               <tr v-for="oficio in emitidos.data" :key="oficio.id">
                 <th scope="row">{{ oficio.numero_oficio }}<small v-if="oficio.referencia" class="referencia-emitido">{{ oficio.referencia }}</small></th>
-                <td>{{ fechaOficio(oficio.fecha_remision) }}</td>
+                <td>{{ formatearFechaBolivia(oficio.fecha_remision) }}</td>
                 <td>{{ oficio.destinatario }}</td>
                 <td>{{ entero.format(oficio.solicitudes_count) }}</td>
                 <td>{{ oficio.pendientes_count ? entero.format(oficio.pendientes_count) : 'Sin pendientes' }}</td>
@@ -320,6 +320,7 @@
 </template>
 
 <script setup>
+import { formatearFechaBolivia } from '../../services/fechas';
 import { computed, ref, onMounted } from 'vue';
 import { RefreshCw, CheckSquare, X, Calendar } from '@lucide/vue';
 import api from '../../services/api';
@@ -337,8 +338,6 @@ const emitidos = ref(null);
 const cargandoEmitidos = ref(false);
 const errorEmitidos = ref('');
 const entero = new Intl.NumberFormat('es-BO');
-const fechaRemision = new Intl.DateTimeFormat('es-BO', { day: 'numeric', month: 'short', year: 'numeric' });
-const fechaOficio = (fecha) => fecha ? fechaRemision.format(new Date(fecha.slice(0, 10) + 'T12:00:00')) : '—';
 let revisionEmitidos = 0;
 
 async function cargarEmitidos(pagina = 1) {
