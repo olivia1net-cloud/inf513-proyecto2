@@ -45,7 +45,15 @@ class StripeCheckoutService
         $retorno = rtrim(config('stripe.frontend_url'), '/').'/estudiante?pago_tarjeta='.$pago->id;
         $sesion = $cliente->checkout->sessions->create([
             'mode' => 'payment',
-            'payment_method_types' => ['card'],
+            'ui_mode' => 'hosted_page',
+            'allowed_payment_method_types' => ['card'],
+            'billing_address_collection' => 'auto',
+            'phone_number_collection' => ['enabled' => false],
+            'automatic_tax' => ['enabled' => false],
+            'allow_promotion_codes' => false,
+            'submit_type' => 'auto',
+            'integration_identifier' => 'hosted_web_0001',
+            'origin_context' => 'web',
             'adaptive_pricing' => ['enabled' => false],
             'client_reference_id' => $pago->numero_pago,
             'success_url' => $retorno.'&resultado=confirmar',
@@ -148,7 +156,8 @@ class StripeCheckoutService
         $clave = (string) config('stripe.secret');
 
         return filled(config('stripe.webhook_secret')) && (str_starts_with($clave, 'sk_live_')
-            || (app()->environment('local', 'testing') && str_starts_with($clave, 'sk_test_')));
+            || ((app()->environment('local', 'testing') || config('stripe.allow_test_keys') === true)
+                && str_starts_with($clave, 'sk_test_')));
     }
 
     private function cliente(): StripeClient
