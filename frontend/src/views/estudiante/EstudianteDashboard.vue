@@ -2,6 +2,7 @@
   <div class="role-view">
     <section v-if="nombreAlumno" class="bienvenida-alumno" aria-labelledby="saludo-alumno">
       <h1 id="saludo-alumno">Hola, {{ nombreAlumno }}</h1>
+      <p v-if="props.usuario?.estudiante?.carrera?.nombre">{{ props.usuario.estudiante.carrera.nombre }}</p>
       <p v-if="props.usuario?.estudiante?.registro_universitario">
         Registro universitario <strong>{{ props.usuario.estudiante.registro_universitario }}</strong>
       </p>
