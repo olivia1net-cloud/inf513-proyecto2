@@ -35,11 +35,18 @@ class EnviarAvisoPush implements ShouldQueue
             return;
         }
 
-        $push = new WebPush(['VAPID' => [
-            'subject' => config('webpush.subject'),
-            'publicKey' => config('webpush.public_key'),
-            'privateKey' => config('webpush.private_key'),
-        ]], ['TTL' => 86400], 5, ['allow_redirects' => false]);
+        // Web Push usa su implementación PHP si faltan las extensiones opcionales GMP y BCMath.
+        $nivelErrores = error_reporting();
+        error_reporting($nivelErrores & ~E_USER_NOTICE);
+        try {
+            $push = new WebPush(['VAPID' => [
+                'subject' => config('webpush.subject'),
+                'publicKey' => config('webpush.public_key'),
+                'privateKey' => config('webpush.private_key'),
+            ]], ['TTL' => 86400], 5, ['allow_redirects' => false]);
+        } finally {
+            error_reporting($nivelErrores);
+        }
 
         // El aviso del sistema puede aparecer en una pantalla bloqueada.
         $mensaje = json_encode(['id' => $aviso->id], JSON_THROW_ON_ERROR);
